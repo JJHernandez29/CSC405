@@ -1,4 +1,4 @@
-package CurvesAssignment;
+package Color;
 
 public abstract class CurvesAbstract {
 
@@ -21,7 +21,7 @@ public abstract class CurvesAbstract {
 	 * 
 	 * @param framebuffer receives the rendering of the curve.
 	 */
-	public abstract void renderHermite(int[][][] framebuffer);
+	public abstract void renderHermite(ColorAbstract c0, ColorAbstract c1, int[][][] framebuffer);
 
 	/***
 	 * Compute the coefficents (a, b, c, D) for the cubic curve based on the Bezier
@@ -34,7 +34,7 @@ public abstract class CurvesAbstract {
 	 */
 	public abstract void setBezierCoefs(VectorAbstract p0, VectorAbstract p1, VectorAbstract p2, VectorAbstract p3);
 
-	public abstract void renderBezier(int[][][] framebuffer);
+	public abstract void renderBezier(ColorAbstract c0, ColorAbstract c1, int[][][] framebuffer);
 
 
 

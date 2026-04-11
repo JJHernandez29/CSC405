@@ -1,4 +1,4 @@
-package Week01;
+package Color;
 
 
 /**
@@ -9,13 +9,18 @@ public abstract class VectorAbstract {
 
 	/**
 	 * The vector is stored as a direction vector (not tail and head form.) This will
-	 * simplify manipulations to be performed later. It is assumed that the head is [0, 0, 0]
+	 * simplify manipulations to be performed later.
 	 * 
 	 * x, y, z coordinates of the direction vector.
 	 */
 	protected double x;
 	protected double y;
 	protected double z;
+	
+	/**
+	 * RGB color assigned to this coordinate
+	 */
+	protected ColorAbstract color;
 	
 	/**
 	 * Compute the angle between two vectors, this and the argument
@@ -34,73 +39,59 @@ public abstract class VectorAbstract {
 	/**
 	 * Compute the cross product of two vectors, this and the argument
 	 * @param v2 the second vector
-	 * @return a new VectorAbstract object representing the cross product of the two vectors normalized to unit length
+	 * @return the cross product of the two vectors
 	 */
 	public abstract VectorAbstract cross(VectorAbstract v2);
 
 	/**
 	 * Compute the unit vector of this
-	 * @return a new VectorAbstract object point the same direction of this but of unit (1) length
+	 * @return the unit vector of this
 	 */
 	public abstract VectorAbstract unit();
 
-	/**
-	 * Compute the length (from [0, 0, 0]) of the vector
-	 * @return the length
-	 */
 	public abstract double length();
 
-	/**
-	 * Add two vectors component by component
-	 * @param v2 The vector to add to this
-	 * @return a new VectorAbstract object represent the sum of this and the argument (this + v2)
-	 */
 	public abstract VectorAbstract add(VectorAbstract v2);
 
-	/**
-	 * Add two vectors component by component
-	 * @param v2 The vector to subtract from this
-	 * @return a new VectorAbstract object represent the difference of this and the argument (this - v2)
-	 */
 	public abstract VectorAbstract sub(VectorAbstract v2);
 
-	/**
-	 * Multiply a vector by a scalar (increase the length of the vector)
-	 * @param scale the scalar value for multiplication
-	 * @return a new VectorAbstract object represent the product of this and the argument scale * v2
-	 */
 	public abstract VectorAbstract mult(double scale);
 
 
-	/**
-	 * Default constructor for use by the extending class only (can't construct an abstract class)
-	 */	
-	protected VectorAbstract() {
+	public VectorAbstract() {
 		super();
 	}
 
-	/**
-	 * Get the X component
-	 * @return X
-	 */
 	public double getX() {
 		return x;
 	}
 
-	/**
-	 * Get the Y component
-	 * @return Y
-	 */
 	public double getY() {
 		return y;
 	}
 
-	/**
-	 * Get the Z component
-	 * @return Z
-	 */
 	public double getZ() {
 		return z;
+	}
+	
+	public void setX(double x) {
+		this.x = x;
+	}
+	
+	public void setY(double y) {
+		this.y = y;
+	}
+	
+	public void setZ(double z) {
+		this.z = z;
+	}
+
+	public ColorAbstract getColor() {
+		return color;
+	}
+	
+	public void setColor(Color c) {
+		color = c;
 	}
 	
 	@Override
