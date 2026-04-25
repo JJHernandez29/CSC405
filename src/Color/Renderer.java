@@ -13,10 +13,13 @@ public class Renderer {
 
     private static final double BUILDING_LAYER_SPLIT_Z = 150.0;
 
-    // Lighting / tone constants
-    private static final Color ATMOSPHERIC_GREY = new Color(0.20, 0.22, 0.27);
-    private static final Color SHADOW_GREY = new Color(0.34, 0.35, 0.39);
-    private static final Color EDGE_GREY = new Color(0.44, 0.46, 0.50);
+    // Night lighting / tone constants
+    private static final Color ATMOSPHERIC_GREY = new Color(0.18, 0.20, 0.25);
+    private static final Color SHADOW_GREY = new Color(0.22, 0.23, 0.27);
+    private static final Color EDGE_GREY = new Color(0.34, 0.36, 0.40);
+
+    private static final Color WINDOW_GLOW_WARM = new Color(1.00, 0.82, 0.42);
+    private static final Color WINDOW_GLOW_COOL = new Color(0.68, 0.84, 1.00);
 
     private static final P3 MAIN_LIGHT_DIR = normalizeP3(new P3(-0.58, 0.78, -0.22));
     private static final P3 SKY_LIGHT_DIR = normalizeP3(new P3(0.15, 1.00, 0.20));
@@ -58,25 +61,26 @@ public class Renderer {
             double depth = 24.0 + rng.nextDouble() * 32.0;
             double z = 138.0 + rng.nextDouble() * 210.0;
 
-            double r = 0.08 + rng.nextDouble() * 0.06;
-            double g = 0.09 + rng.nextDouble() * 0.06;
-            double b = 0.13 + rng.nextDouble() * 0.08;
+            // Darker night-time building palette
+            double r = 0.05 + rng.nextDouble() * 0.04;
+            double g = 0.06 + rng.nextDouble() * 0.04;
+            double b = 0.10 + rng.nextDouble() * 0.05;
 
             result.add(new Building3D(id++, x, z, width, height, depth, new Color(r, g, b)));
             x += width * 0.62 + 10.0 + rng.nextDouble() * 14.0;
         }
 
-        result.add(new Building3D(200, -910.0, 155.0, 72.0, 230.0, 40.0, new Color(0.14, 0.15, 0.20)));
-        result.add(new Building3D(201, -845.0, 182.0, 52.0, 185.0, 34.0, new Color(0.13, 0.14, 0.19)));
-        result.add(new Building3D(202, -700.0, 145.0, 58.0, 205.0, 36.0, new Color(0.15, 0.16, 0.21)));
+        result.add(new Building3D(200, -910.0, 155.0, 72.0, 230.0, 40.0, new Color(0.09, 0.10, 0.15)));
+        result.add(new Building3D(201, -845.0, 182.0, 52.0, 185.0, 34.0, new Color(0.08, 0.09, 0.14)));
+        result.add(new Building3D(202, -700.0, 145.0, 58.0, 205.0, 36.0, new Color(0.10, 0.11, 0.16)));
 
-        result.add(new Building3D(203, 980.0, 165.0, 74.0, 220.0, 42.0, new Color(0.14, 0.15, 0.20)));
-        result.add(new Building3D(204, 1060.0, 190.0, 50.0, 170.0, 32.0, new Color(0.13, 0.14, 0.19)));
-        result.add(new Building3D(205, 1140.0, 150.0, 64.0, 210.0, 38.0, new Color(0.15, 0.15, 0.21)));
+        result.add(new Building3D(203, 980.0, 165.0, 74.0, 220.0, 42.0, new Color(0.09, 0.10, 0.15)));
+        result.add(new Building3D(204, 1060.0, 190.0, 50.0, 170.0, 32.0, new Color(0.08, 0.09, 0.14)));
+        result.add(new Building3D(205, 1140.0, 150.0, 64.0, 210.0, 38.0, new Color(0.10, 0.10, 0.16)));
 
-        result.add(new Building3D(206, -260.0, 150.0, 62.0, 245.0, 38.0, new Color(0.14, 0.15, 0.21)));
-        result.add(new Building3D(207, 120.0, 160.0, 56.0, 225.0, 36.0, new Color(0.14, 0.15, 0.21)));
-        result.add(new Building3D(208, 410.0, 170.0, 60.0, 215.0, 40.0, new Color(0.13, 0.14, 0.20)));
+        result.add(new Building3D(206, -260.0, 150.0, 62.0, 245.0, 38.0, new Color(0.09, 0.10, 0.16)));
+        result.add(new Building3D(207, 120.0, 160.0, 56.0, 225.0, 36.0, new Color(0.09, 0.10, 0.16)));
+        result.add(new Building3D(208, 410.0, 170.0, 60.0, 215.0, 40.0, new Color(0.08, 0.09, 0.15)));
 
         return result;
     }
@@ -430,7 +434,7 @@ public class Renderer {
         }
 
         int[] rgb = toRGB(base, shadeMultiplier);
-        tris.add(new FaceTriangle(p0, p1, p2, rgb[0], rgb[1], rgb[2]));
+        tris.add(new FaceTriangle(p0, p1, p2, rgb[0], rgb[1], rgb[2], 1.0));
     }
 
     void addQuadFace(ArrayList<FaceTriangle> tris,
@@ -442,19 +446,39 @@ public class Renderer {
         addTriangleFace(tris, a, c, d, base, camera, shadeMultiplier);
     }
 
+    private void addTriangleFaceAlpha(ArrayList<FaceTriangle> tris,
+                                      P3 a, P3 b, P3 c,
+                                      Color base,
+                                      Camera camera,
+                                      double alpha) {
+
+        ScreenPoint p0 = project(a, camera);
+        ScreenPoint p1 = project(b, camera);
+        ScreenPoint p2 = project(c, camera);
+
+        if (p0 == null || p1 == null || p2 == null) {
+            return;
+        }
+
+        int[] rgb = toRGB(base, 1.0);
+        tris.add(new FaceTriangle(p0, p1, p2, rgb[0], rgb[1], rgb[2], alpha));
+    }
+
+    private void addQuadFaceAlpha(ArrayList<FaceTriangle> tris,
+                                  P3 a, P3 b, P3 c, P3 d,
+                                  Color base,
+                                  Camera camera,
+                                  double alpha) {
+        addTriangleFaceAlpha(tris, a, b, c, base, camera, alpha);
+        addTriangleFaceAlpha(tris, a, c, d, base, camera, alpha);
+    }
+
     void addBox(ArrayList<FaceTriangle> tris, BoxSegment box, Color base, Camera camera) {
         P3[] v = box.getVertices();
 
-        // Front face
         addShadedQuadFace(tris, v[0], v[3], v[2], v[1], base, camera);
-
-        // Right face
         addShadedQuadFace(tris, v[1], v[2], v[6], v[5], base, camera);
-
-        // Left face
         addShadedQuadFace(tris, v[4], v[7], v[3], v[0], base, camera);
-
-        // Roof
         addShadedQuadFace(tris, v[3], v[7], v[6], v[2], base, camera);
     }
 
@@ -484,39 +508,36 @@ public class Renderer {
         double skyLight = Math.max(0.0, dotP3(normal, SKY_LIGHT_DIR));
         double upward = Math.max(0.0, normal.y);
 
-        // Ambient + diffuse = softer, more realistic variation
-        double brightness = 0.48 + 0.30 * mainLight + 0.15 * skyLight + 0.08 * upward;
-        brightness = clamp(brightness, 0.45, 1.08);
+        // Darker overall for night
+        double brightness = 0.34 + 0.24 * mainLight + 0.14 * skyLight + 0.05 * upward;
+        brightness = clamp(brightness, 0.30, 0.80);
 
-        // Grey shadow mix instead of black crushing
-        double shadowMix = clamp(0.30 - 0.22 * mainLight - 0.10 * skyLight, 0.04, 0.28);
+        double shadowMix = clamp(0.36 - 0.24 * mainLight - 0.10 * skyLight, 0.08, 0.34);
 
         Color litBase = scaleColor(base, brightness);
         Color greyShaded = blend(litBase, SHADOW_GREY, shadowMix);
 
-        // Slight view-based lift so visible faces feel more natural
         P3 toCamera = normalizeP3(new P3(
                 camera.getX() - center.x,
                 camera.getY() - center.y,
                 camera.getZ() - center.z
         ));
         double facingCamera = Math.max(0.0, dotP3(normal, toCamera));
-        Color viewLiftGrey = new Color(0.50, 0.52, 0.56);
-        greyShaded = blend(greyShaded, viewLiftGrey, 0.06 * facingCamera);
+        Color viewLiftGrey = new Color(0.42, 0.44, 0.48);
+        greyShaded = blend(greyShaded, viewLiftGrey, 0.05 * facingCamera);
 
-        // Atmospheric distance fade
         double dx = center.x - camera.getX();
         double dy = center.y - camera.getY();
         double dz = center.z - camera.getZ();
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-        double fogAmount = clamp((dist - 260.0) / 950.0, 0.0, 0.18);
+        double fogAmount = clamp((dist - 240.0) / 950.0, 0.0, 0.16);
 
         return blend(greyShaded, ATMOSPHERIC_GREY, fogAmount);
     }
 
     Color buildingEdgeColor(Color base) {
-        return blend(scaleColor(base, 0.82), EDGE_GREY, 0.22);
+        return blend(scaleColor(base, 0.72), EDGE_GREY, 0.28);
     }
 
     void addFrontWindows(ArrayList<FaceTriangle> tris, BoxSegment box, int buildingId, Camera camera) {
@@ -558,18 +579,42 @@ public class Renderer {
                 double x0 = startX + col * (winW + gapX);
                 double y0 = startY + row * (winH + gapY);
 
+                Color windowColor = (((row + col + buildingId) % 3) == 0)
+                        ? new Color(0.96, 0.84, 0.44)
+                        : new Color(0.68, 0.85, 0.98);
+
+                Color glowColor = (((row + col + buildingId) % 3) == 0)
+                        ? WINDOW_GLOW_WARM
+                        : WINDOW_GLOW_COOL;
+
+                addFrontWindowGlow(tris, x0, y0, winW, winH, faceZ, glowColor, camera);
+
                 P3 bl = new P3(x0, y0, faceZ);
                 P3 tl = new P3(x0, y0 + winH, faceZ);
                 P3 tr = new P3(x0 + winW, y0 + winH, faceZ);
                 P3 br = new P3(x0 + winW, y0, faceZ);
 
-                Color windowColor = (((row + col + buildingId) % 3) == 0)
-                        ? new Color(0.98, 0.86, 0.45)
-                        : new Color(0.72, 0.88, 1.00);
-
                 addQuadFace(tris, bl, tl, tr, br, windowColor, camera, 1.00);
             }
         }
+    }
+
+    private void addFrontWindowGlow(ArrayList<FaceTriangle> tris,
+                                    double x0, double y0, double winW, double winH,
+                                    double faceZ,
+                                    Color glowColor,
+                                    Camera camera) {
+
+        double padX = Math.min(1.0, winW * 0.22);
+        double padY = Math.min(1.0, winH * 0.20);
+        double glowZ = faceZ - 0.01;
+
+        P3 bl = new P3(x0 - padX, y0 - padY, glowZ);
+        P3 tl = new P3(x0 - padX, y0 + winH + padY, glowZ);
+        P3 tr = new P3(x0 + winW + padX, y0 + winH + padY, glowZ);
+        P3 br = new P3(x0 + winW + padX, y0 - padY, glowZ);
+
+        addQuadFaceAlpha(tris, bl, tl, tr, br, glowColor, camera, 0.10);
     }
 
     void addRightWindows(ArrayList<FaceTriangle> tris, BoxSegment box, int buildingId, Camera camera) {
@@ -611,18 +656,45 @@ public class Renderer {
                 double z0 = startZ + col * (winW + gapZ);
                 double y0 = startY + row * (winH + gapY);
 
+                Color windowColor = (((row + col + buildingId) % 4) == 0)
+                        ? new Color(0.98, 0.84, 0.40)
+                        : new Color(0.64, 0.82, 0.98);
+
+                Color glowColor = (((row + col + buildingId) % 4) == 0)
+                        ? WINDOW_GLOW_WARM
+                        : WINDOW_GLOW_COOL;
+
+                addRightWindowGlow(tris, faceX, y0, z0, winW, winH, glowColor, camera);
+
                 P3 bl = new P3(faceX, y0, z0);
                 P3 tl = new P3(faceX, y0 + winH, z0);
                 P3 tr = new P3(faceX, y0 + winH, z0 + winW);
                 P3 br = new P3(faceX, y0, z0 + winW);
 
-                Color windowColor = (((row + col + buildingId) % 4) == 0)
-                        ? new Color(1.00, 0.86, 0.40)
-                        : new Color(0.66, 0.83, 1.00);
-
                 addQuadFace(tris, bl, tl, tr, br, windowColor, camera, 0.95);
             }
         }
+    }
+
+    private void addRightWindowGlow(ArrayList<FaceTriangle> tris,
+                                    double faceX,
+                                    double y0,
+                                    double z0,
+                                    double winW,
+                                    double winH,
+                                    Color glowColor,
+                                    Camera camera) {
+
+        double padZ = Math.min(1.0, winW * 0.22);
+        double padY = Math.min(1.0, winH * 0.20);
+        double glowX = faceX + 0.01;
+
+        P3 bl = new P3(glowX, y0 - padY, z0 - padZ);
+        P3 tl = new P3(glowX, y0 + winH + padY, z0 - padZ);
+        P3 tr = new P3(glowX, y0 + winH + padY, z0 + winW + padZ);
+        P3 br = new P3(glowX, y0 - padY, z0 + winW + padZ);
+
+        addQuadFaceAlpha(tris, bl, tl, tr, br, glowColor, camera, 0.10);
     }
 
     private void rasterizeTriangle(int[][][] fb, FaceTriangle tri) {
@@ -651,9 +723,15 @@ public class Renderer {
                 double w2 = edge(tri.p0.x, tri.p0.y, tri.p1.x, tri.p1.y, px, py) / area;
 
                 if (w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0) {
-                    fb[0][y][x] = tri.r;
-                    fb[1][y][x] = tri.g;
-                    fb[2][y][x] = tri.b;
+                    if (tri.alpha >= 0.999) {
+                        fb[0][y][x] = tri.r;
+                        fb[1][y][x] = tri.g;
+                        fb[2][y][x] = tri.b;
+                    } else {
+                        fb[0][y][x] = clamp255((int) Math.round(fb[0][y][x] * (1.0 - tri.alpha) + tri.r * tri.alpha));
+                        fb[1][y][x] = clamp255((int) Math.round(fb[1][y][x] * (1.0 - tri.alpha) + tri.g * tri.alpha));
+                        fb[2][y][x] = clamp255((int) Math.round(fb[2][y][x] * (1.0 - tri.alpha) + tri.b * tri.alpha));
+                    }
                 }
             }
         }
@@ -704,14 +782,6 @@ public class Renderer {
 
         int[] rgb = toRGB(edgeColor, 1.0);
         drawLine(fb, p0.x, p0.y, p1.x, p1.y, rgb[0], rgb[1], rgb[2]);
-    }
-
-    Color darken(Color c, double factor) {
-        return new Color(
-                clamp01(c.getR() * factor),
-                clamp01(c.getG() * factor),
-                clamp01(c.getB() * factor)
-        );
     }
 
     private ScreenPoint project(P3 world, Camera camera) {
@@ -865,14 +935,16 @@ public class Renderer {
         int r;
         int g;
         int b;
+        double alpha;
 
-        FaceTriangle(ScreenPoint p0, ScreenPoint p1, ScreenPoint p2, int r, int g, int b) {
+        FaceTriangle(ScreenPoint p0, ScreenPoint p1, ScreenPoint p2, int r, int g, int b, double alpha) {
             this.p0 = p0;
             this.p1 = p1;
             this.p2 = p2;
             this.r = r;
             this.g = g;
             this.b = b;
+            this.alpha = alpha;
         }
     }
 
