@@ -148,9 +148,8 @@ public abstract class TriangleAbstract {
 		if (obj == this) {
 			return true;
 		}
-		if (obj instanceof TriangleAbstract) {
-			TriangleAbstract rhs = (TriangleAbstract)obj;
-			for (int i = 0; i < vertices.length; ++i) {
+		if (obj instanceof TriangleAbstract rhs) {
+            for (int i = 0; i < vertices.length; ++i) {
 				if (!this.vertices[i].equals(rhs.vertices[i])) {
 					return false;
 				}

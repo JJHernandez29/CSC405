@@ -2,9 +2,9 @@ package Color;
 
 public abstract class ShaderAbstract {
 		
-		public static enum FILLSTYLE {SHADE, FILL, NONE};
-		
-		/**
+		public enum FILLSTYLE {SHADE, FILL, NONE}
+
+    /**
 		 * Render a filled triangle with a solid color. The color is selected from the first vertex listed
 		 * for the triangle
 		 * @param tri Triangle to be filled/rendered
